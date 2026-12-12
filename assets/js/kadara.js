@@ -321,31 +321,59 @@
 
 
   function initAutoplayVideos() {
-    var videos = document.querySelectorAll('video[autoplay]');
+    var videos = Array.prototype.slice.call(document.querySelectorAll('video[autoplay]'));
     if (!videos.length) return;
+
     function tryPlay(v) {
+      if (!v) return;
       v.muted = true;
+      v.defaultMuted = true;
       v.playsInline = true;
+      if (v.readyState === 0) {
+        try { v.load(); } catch (e) {}
+      }
       if (v.paused) {
         var p = v.play();
         if (p && typeof p.catch === 'function') p.catch(function () {});
       }
     }
+
+    function allPlaying() {
+      return videos.every(function (v) { return !v.paused && v.readyState >= 2; });
+    }
+
+    function onInteractOrScroll() {
+      videos.forEach(tryPlay);
+      if (allPlaying()) {
+        window.removeEventListener('scroll', onInteractOrScroll);
+        window.removeEventListener('pointerdown', onInteractOrScroll);
+        window.removeEventListener('touchstart', onInteractOrScroll);
+      }
+    }
+
     videos.forEach(function (v) {
       v.muted = true;
+      v.defaultMuted = true;
       v.playsInline = true;
       v.preload = 'auto';
-      v.addEventListener('canplay', function () { tryPlay(v); }, { once: true });
+      ['loadedmetadata', 'loadeddata', 'canplay', 'canplaythrough'].forEach(function (evt) {
+        v.addEventListener(evt, function () { tryPlay(v); });
+      });
       tryPlay(v);
     });
+
     if ('IntersectionObserver' in window) {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (entry) {
           if (entry.isIntersecting) tryPlay(entry.target);
         });
-      }, { rootMargin: '250px 0px', threshold: 0.01 });
+      }, { rootMargin: '400px 0px', threshold: 0.01 });
       videos.forEach(function (v) { io.observe(v); });
     }
+
+    window.addEventListener('scroll', onInteractOrScroll, { passive: true });
+    window.addEventListener('pointerdown', onInteractOrScroll, { passive: true });
+    window.addEventListener('touchstart', onInteractOrScroll, { passive: true });
   }
 
   if (document.readyState === 'loading') {
