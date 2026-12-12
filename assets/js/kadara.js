@@ -319,6 +319,35 @@
     );
   }
 
+
+  function initAutoplayVideos() {
+    var videos = document.querySelectorAll('video[autoplay]');
+    if (!videos.length) return;
+    function tryPlay(v) {
+      v.muted = true;
+      v.playsInline = true;
+      if (v.paused) {
+        var p = v.play();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      }
+    }
+    videos.forEach(function (v) {
+      v.muted = true;
+      v.playsInline = true;
+      v.preload = 'auto';
+      v.addEventListener('canplay', function () { tryPlay(v); }, { once: true });
+      tryPlay(v);
+    });
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) tryPlay(entry.target);
+        });
+      }, { rootMargin: '250px 0px', threshold: 0.01 });
+      videos.forEach(function (v) { io.observe(v); });
+    }
+  }
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', function () {
       initConsultationModal();
@@ -329,6 +358,7 @@
       initScrollReveals();
       initWhatsAppLinks();
       initSnappyAnchorScroll();
+      initAutoplayVideos();
     });
   } else {
     initConsultationModal();
@@ -339,5 +369,6 @@
     initScrollReveals();
     initWhatsAppLinks();
     initSnappyAnchorScroll();
+      initAutoplayVideos();
   }
 })();
